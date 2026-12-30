@@ -218,6 +218,12 @@ def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def main() -> None:
+    # MCP stdio 协议规定 UTF-8 编码；中文 Windows 默认 GBK(cp936)，必须显式切换避免中文参数乱码
+    try:
+        sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     # stdout 只写协议报文，任何日志写 stderr，防止破坏 MCP 客户端帧解析
     for line in sys.stdin:
         line = line.strip()

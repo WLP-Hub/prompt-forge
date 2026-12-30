@@ -16,6 +16,11 @@ frontend/dist/
 .env.*
 *.local
 
+# PyInstaller build artifacts
+build/
+dist/
+*.spec.bak
+
 # OS
 .DS_Store
 Thumbs.db

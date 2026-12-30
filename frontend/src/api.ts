@@ -71,8 +71,10 @@ export const api = {
       python: string;
       script: string;
       script_exists: boolean;
+      frozen?: boolean;
       server_url: string;
       config_json: string;
+      claude_command?: string;
       tools: string[];
     }>('/api/mcp/info'),
 };

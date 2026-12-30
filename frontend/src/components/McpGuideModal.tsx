@@ -33,7 +33,8 @@ export default function McpGuideModal({ open, onClose }: Props) {
   };
 
   const claudeCmd = info
-    ? `claude mcp add promptforge -e PROMPT_FORGE_URL=http://127.0.0.1:8765 -- "${info.python}" "${info.script}"`
+    ? info.claude_command ||
+      `claude mcp add promptforge -e PROMPT_FORGE_URL=http://127.0.0.1:8765 -- "${info.python}" "${info.script}"`
     : '';
 
   return (
@@ -106,6 +107,11 @@ export default function McpGuideModal({ open, onClose }: Props) {
               </div>
               <pre className="bg-slate-900 text-slate-200 rounded-xl p-3.5 overflow-x-auto">{claudeCmd}</pre>
             </div>
+          )}
+          {info?.frozen && (
+            <p className="text-xs text-emerald-700 bg-emerald-50 rounded-xl p-2.5">
+              检测到当前是绿色 exe 运行模式：MCP 配置已自动使用 exe 自身的 --mcp 模式，即使本 exe 移动位置或朋友电脑没装 Python 也能直接接入。
+            </p>
           )}
 
           <div className="flex items-start gap-2 text-slate-500 border-t border-slate-100 pt-3">

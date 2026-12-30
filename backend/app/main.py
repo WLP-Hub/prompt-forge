@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -177,27 +178,47 @@ def mcp_info() -> dict:
     backend_dir = Path(__file__).resolve().parent.parent
     script = backend_dir / "mcp_server.py"
     python_exe = Path(sys.executable).resolve()
+    frozen = bool(getattr(sys, "frozen", False))
+    args = ["--mcp"] if frozen else [str(script)]
+    server_url = os.environ.get("PROMPT_FORGE_URL", "http://127.0.0.1:8765")
     config = {
         "mcpServers": {
             "promptforge": {
                 "command": str(python_exe),
-                "args": [str(script)],
-                "env": {"PROMPT_FORGE_URL": "http://127.0.0.1:8765"},
+                "args": args,
+                "env": {"PROMPT_FORGE_URL": server_url},
             }
         }
     }
+    claude_command = (
+        f'claude mcp add promptforge -e PROMPT_FORGE_URL={server_url} -- "{python_exe}" --mcp'
+        if frozen
+        else f'claude mcp add promptforge -e PROMPT_FORGE_URL={server_url} -- "{python_exe}" "{script}"'
+    )
     return {
         "python": str(python_exe),
         "script": str(script),
-        "script_exists": script.exists(),
-        "server_url": "http://127.0.0.1:8765",
+        "script_exists": True if frozen else script.exists(),
+        "frozen": frozen,
+        "server_url": server_url,
         "config": config,
         "config_json": json.dumps(config, ensure_ascii=False, indent=2),
+        "claude_command": claude_command,
         "tools": ["promptforge_optimize", "promptforge_guard_code", "promptforge_compare"],
     }
 
 
-# 生产模式下直接托管前端构建产物（只需启动一个 Python 进程）
-_DIST_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+# 生产/绿色 exe 模式下直接托管前端构建产物（只需启动一个进程）
+def _resolve_dist_dir() -> Path:
+    custom = os.environ.get("PROMPT_FORGE_DIST_DIR")
+    if custom:
+        return Path(custom)
+    if getattr(sys, "frozen", False):
+        base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+        return base / "frontend" / "dist"
+    return Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+
+
+_DIST_DIR = _resolve_dist_dir()
 if _DIST_DIR.exists():
     app.mount("/", StaticFiles(directory=str(_DIST_DIR), html=True), name="frontend")
